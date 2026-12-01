@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Study Snap</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2a3ed0">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9ecf5;--paper:#fffffd;--ink:#16213a;--mut:#58637f;--line:#d6dbeb;--hi:rgba(255,222,64,.85);--acc:#2a3ed0;--onacc:#fff;--soft:#eef1fc;--err:#b3261e;--shadow:0 1px 0 rgba(22,33,58,.06),0 18px 40px -22px rgba(22,33,58,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1322;--paper:#171f36;--ink:#eef1fb;--mut:#9ba7c9;--line:#28335a;--hi:rgba(255,214,51,.34);--acc:#9aabff;--onacc:#0e1322;--soft:#202a4b;--err:#ff8a80;--shadow:0 18px 40px -22px rgba(0,0,0,.7)}}
+:root[data-theme="dark"]{--bg:#0e1322;--paper:#171f36;--ink:#eef1fb;--mut:#9ba7c9;--line:#28335a;--hi:rgba(255,214,51,.34);--acc:#9aabff;--onacc:#0e1322;--soft:#202a4b;--err:#ff8a80;--shadow:0 18px 40px -22px rgba(0,0,0,.7)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 18px 56px;display:grid;gap:20px}
+@media (min-width:860px){.wrap{grid-template-columns:340px 1fr;align-items:start;padding-top:36px}.desk{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px)}}
+h1,.tab,#out h2,#out h3{font-family:"Bricolage Grotesque",-apple-system,system-ui,sans-serif}
+h1{font-size:clamp(34px,6vw,46px);line-height:1.02;letter-spacing:-.025em;font-weight:700;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 22px;max-width:30ch}
+button,select,input[type=text]{font:inherit;color:var(--ink);border:1.5px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 16px;min-height:48px}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.actions{display:grid;gap:10px;margin-bottom:14px}
+.actions select{width:100%;font-weight:500}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.thumbs div{position:relative}
+.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1.5px solid var(--line);display:block;background:var(--paper)}
+.thumbs b{position:absolute;top:-8px;right:-8px;width:26px;height:26px;line-height:24px;text-align:center;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;cursor:pointer}
+.sheet{background:var(--paper);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;position:relative}
+.tabs{display:flex;border-bottom:1.5px solid var(--line);padding:0 8px;overflow-x:auto}
+.tab{flex:1;min-width:96px;background:none;border:0;border-radius:0;padding:16px 8px 14px;font-size:17px;font-weight:600;color:var(--mut);min-height:54px}
+.tab.on{color:var(--ink);background:linear-gradient(transparent 66%,var(--hi) 66%,var(--hi) 88%,transparent 88%) no-repeat center/62% 100%}
+#out{padding:22px 22px 26px 30px;min-height:340px;position:relative}
+#out::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:1.5px;background:var(--line)}
+#out h2{font-size:22px;letter-spacing:-.01em;margin:22px 0 6px;width:fit-content;background:linear-gradient(transparent 58%,var(--hi) 58%);line-height:1.25}
+#out h2:first-child{margin-top:0}
+#out h3{font-size:18px;margin:16px 0 2px}
+#out p{margin:8px 0;max-width:68ch}
+#out ul{padding-left:22px;margin:8px 0;max-width:68ch}
+#out li{margin:5px 0}
+.dia{width:100%;display:block;border-radius:14px;border:1.5px solid var(--line);background:#fff}
+.hint{color:var(--mut)}
+.err{color:var(--err);font-weight:600}
+.msg{padding:12px 16px;border-radius:16px;margin:10px 0;max-width:68ch}
+.me{background:var(--soft);margin-left:auto;width:fit-content;max-width:85%}
+#askbox{display:flex;gap:10px;padding:14px;border-top:1.5px solid var(--line);background:var(--paper)}
+#q{flex:1;min-width:0}
+.fc{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:260px;padding:28px;font:600 24px/1.35 "Bricolage Grotesque",system-ui,sans-serif;background:var(--soft);border-radius:20px;border:1.5px solid var(--line)}
+.fc[data-side=a]{background:var(--hi)}
+.fcnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:500}
+.opt.ok{border-color:#2e9d5b;background:rgba(46,157,91,.16)}.opt.no{border-color:var(--err);background:rgba(220,60,50,.14)}
+.hrow{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;margin:10px 0}
+.hrow img{width:56px;height:72px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line);background:var(--soft)}
+.hopen{text-align:left}
+.erow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.erow input{flex:1;min-width:200px}
+.exwrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:12px;margin-top:12px;background:#fff}
+#exam{width:794px;background:#fff;color:#000;font-family:Georgia,serif;line-height:1.4}
+</style>
+<style>
+.desk textarea{width:100%;min-height:120px;margin-top:12px;font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:12px}
+progress{width:100%;height:8px;accent-color:var(--acc)}#prog{margin:12px 0}#pt{font-size:14px;color:var(--mut)}
+#exam{padding:40px;font-size:15px}#exam.c2{font-family:system-ui,sans-serif}#exam.c2 h1{border-bottom:4px solid #2a3ed0;padding-bottom:6px}#exam.c3{font-size:13px;padding:24px}
+#exam h1{font-size:26px;margin:0 0 8px;color:#000}#exam .q{margin:16px 0}#exam .ln{border-bottom:1px solid #888;height:26px}#exam .key{page-break-before:always}
+@media print{.desk,.tabs,#askbox,.noprint,.hrow{display:none!important}.wrap{display:block;padding:0}.sheet{box-shadow:none;border:0}#out{padding:0}#out::before{display:none}#exam{width:auto}.exwrap{border:0}}
+</style></head><body><main class="wrap">
+<section class="desk">
+  <h1>Snap a page.<br>Study it.</h1>
+  <p class="sub">Works offline once set up. Everything stays on your iPad.</p>
+  <div class="actions">
+    <button class="pri" id="cam">Take a photo</button>
+    <button id="pick">Upload photos</button>
+    <select id="ocrl" aria-label="Language of the photos"><option value="eng">Photos: English</option><option value="deu+eng">Photos: Deutsch</option><option value="spa+eng">Photos: Español</option><option value="fra+eng">Photos: Français</option><option value="ita+eng">Photos: Italiano</option><option value="por+eng">Photos: Português</option><option value="tur+eng">Photos: Türkçe</option><option value="rus+eng">Photos: Русский</option><option value="ara+eng">Photos: العربية</option><option value="chi_sim+eng">Photos: 中文</option><option value="jpn+eng">Photos: 日本語</option><option value="kor+eng">Photos: 한국어</option></select>
+    <select id="lang" aria-label="Answer language"><option value="auto">Answer language: auto</option><option>English</option><option>Deutsch</option><option>Español</option><option>Français</option><option>Italiano</option><option>Português</option><option>Türkçe</option><option>Русский</option><option>العربية</option><option>中文</option><option>日本語</option><option>한국어</option></select>
+    <select id="lvl" aria-label="Explanation level"><option value="simple">Explain simply</option><option value="normal" selected>Explain normally</option><option value="advanced">Explain in depth</option></select>
+    <select id="model" aria-label="Model"><option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Model: fast (about 1 GB)</option><option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Model: smarter (about 2 GB)</option></select>
+    <button id="setup">Download for offline use</button>
+    <button id="hbtn">History</button>
+  </div>
+  <div id="prog" hidden><progress id="pb" max="1" value="0"></progress><div id="pt"></div></div>
+  <input id="f1" type="file" accept="image/*" capture="environment" hidden>
+  <input id="f2" type="file" accept="image/*" multiple hidden>
+  <div class="thumbs" id="thumbs"></div>
+  <textarea id="src" placeholder="Text from your photos appears here. Fix mistakes or paste your own text."></textarea>
+  <button id="read" style="margin-top:10px;width:100%">Read photos</button>
+</section>
+<section class="sheet">
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-m="sum">Summary</button><button class="tab" data-m="dia">Diagram</button><button class="tab" data-m="hw">Homework</button><button class="tab" data-m="cards">Cards</button><button class="tab" data-m="quiz">Quiz</button><button class="tab" data-m="exam">Exam</button><button class="tab" data-m="ask">Ask</button>
+  </div>
+  <div id="out"><span class="hint">First time: tap “Download for offline use” while online. After that, no internet is needed.</span></div>
+  <div id="askbox" hidden><input type="text" id="q" placeholder="Ask about your text…"><button class="pri" id="send">Send</button></div>
+</section>
+<script type="module">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function md(t){let o='',ul=false;for(const l of esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n')){const li=l.match(/^\s*[-*•]\s+(.*)/);if(li){if(!ul){o+='<ul>';ul=true}o+='<li>'+li[1]+'</li>';continue}if(ul){o+='</ul>';ul=false}if(/^#{1,3}\s/.test(l))o+='<h2>'+l.replace(/^#+\s/,'')+'</h2>';else if(l.trim())o+='<p>'+l+'</p>'}return o+(ul?'</ul>':'')}
+let engine=null,loaded='',busy=false,files=[],mode='sum',chat=[];
+const status=(t,err)=>{const o=$('out');o.innerHTML='';const s=document.createElement('span');s.className=err?'err':'hint';s.textContent=t;o.append(s)};
+const prog=(t,p)=>{$('prog').hidden=false;$('pt').textContent=t;$('pb').value=p||0};
+const done=()=>{$('prog').hidden=true};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+
+function shrink(file){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej()},'image/jpeg',.9)};im.onerror=rej;im.src=u})}
+async function add(list){for(const f of list){try{const b=await shrink(f);files.push({b,url:URL.createObjectURL(b)})}catch(e){}}thumbs()}
+function thumbs(){const t=$('thumbs');t.innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div'),im=document.createElement('img'),x=document.createElement('b');im.src=f.url;x.textContent='×';x.onclick=()=>{files.splice(i,1);thumbs()};d.append(im,x);t.append(d)})}
+$('cam').onclick=()=>$('f1').click();$('pick').onclick=()=>$('f2').click();
+$('f1').onchange=e=>{add([...e.target.files]);e.target.value=''};$('f2').onchange=e=>{add([...e.target.files]);e.target.value=''};
+
+async function getEngine(){
+  if(!navigator.gpu)throw new Error('WebGPU is missing. Use Safari on iPadOS 26 or newer.');
+  const m=$('model').value;
+  if(engine&&loaded===m)return engine;
+  const w=await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm');
+  const cb=p=>prog('Loading model: '+p.text,p.progress);
+  if(!engine)engine=await w.CreateMLCEngine(m,{initProgressCallback:cb});else{engine.setInitProgressCallback(cb);await engine.reload(m)}
+  loaded=m;done();return engine}
+async function readPhotos(){
+  if(!files.length)return;if(!window.Tesseract)throw new Error('The reading library isn’t loaded yet. Connect to the internet once.');
+  const wk=await Tesseract.createWorker($('ocrl').value,1,{logger:m=>prog('Reading photos: '+m.status,m.progress)});
+  let t='';for(const f of files)t+=(await wk.recognize(f.b)).data.text.trim()+'\n\n';
+  await wk.terminate();$('src').value=t.trim();done()}
+async function source(){if(!$('src').value.trim()&&files.length)await readPhotos();const t=$('src').value.trim();if(!t)throw new Error('Add a photo or paste some text first.');return t.slice(0,5000)}
+const L=()=>$('lang').value==='auto'?'the same language as the text':$('lang').value;
+async function gen(msgs,{json=false,onText}={}){
+  const e=await getEngine();
+  const sys='You are a patient study helper. Always reply in '+L()+'. Explain at a '+$('lvl').value+' level. Use simple markdown (## headings, - bullets, **bold**), no tables. If the text has OCR errors, quietly fix them.';
+  const r=await e.chat.completions.create({messages:[{role:'system',content:sys},...msgs],stream:true,temperature:.4,max_tokens:1500,...(json?{response_format:{type:'json_object'}}:{})});
+  let t='';for await(const c of r){t+=c.choices[0]?.delta?.content||'';onText&&onText(t)}return t}
+$('setup').onclick=async()=>{try{if(window.Tesseract){const w=await Tesseract.createWorker($('ocrl').value,1,{logger:m=>prog('Reading language data: '+m.status,m.progress)});await w.terminate()}await getEngine();status('Ready. You can now use Study Snap without internet.')}catch(e){status(e.message||'Download failed. Check your connection.',true)}};
+$('read').onclick=async()=>{try{await readPhotos()}catch(e){status(e.message||'Could not read the photos.',true)}};
+
+const P={sum:'Summarize the TEXT: one sentence with the main idea, then 5 to 8 key points as bullets, then important terms with one-line definitions.',hw:'Solve every exercise or question in the TEXT. For each give its number, the final answer in bold, then short steps.'};
+const J={cards:'Make 10 flashcards from the TEXT. Return JSON: {"cards":[{"q":"question","a":"short answer"}]}',quiz:'Write 6 multiple-choice questions from the TEXT. Return JSON: {"quiz":[{"q":"question","o":["A","B","C","D"],"c":0,"why":"one sentence"}]} where c is the index of the correct option.',dia:'Turn the TEXT into a mind map. Return JSON: {"title":"short title","branches":[{"label":"max 3 words","children":["max 4 words","max 4 words"]}]} with 4 to 6 branches and 2 to 3 children each.'};
+async function go(kind){
+  if(kind==='exam')return examUI();
+  if(kind==='ask'){$('askbox').hidden=false;return drawChat()}
+  if(busy)return;busy=true;
+  try{const t=await source();status('Thinking…');const o=$('out');
+    if(P[kind]){const r=await gen([{role:'user',content:P[kind]+'\n\nTEXT:\n'+t}],{onText:x=>o.innerHTML=md(x)});o.innerHTML=md(r);hist(kind,r)}
+    else{const d=JSON.parse(await gen([{role:'user',content:J[kind]+'\n\nTEXT:\n'+t}],{json:true}));render(kind,d);hist(kind,JSON.stringify(d))}
+  }catch(e){status(e&&e.message&&!(e instanceof SyntaxError)?e.message:'That didn’t work. Try again.',true)}finally{busy=false;done()}}
+function render(kind,d){if(kind==='cards')cards(d.cards||d);else if(kind==='quiz')quiz((d.quiz||d).filter(q=>q&&q.o&&q.o.length>1&&q.o[q.c]!=null));else if(kind==='dia')mind(d)}
+
+function mind(d){
+  const ns='http://www.w3.org/2000/svg',W=1000,H=720,cx=W/2,cy=H/2,B=(d.branches||[]).slice(0,6),cols=['#2a3ed0','#c2410c','#15803d','#a21caf','#0e7490','#be123c'];
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('class','dia');
+  const el=(n,a,t)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.append(e);return e};
+  const cut=(s,n)=>String(s).slice(0,n);
+  B.forEach((b,i)=>{const a=-Math.PI/2+i*2*Math.PI/B.length,bx=cx+Math.cos(a)*250,by=cy+Math.sin(a)*235,c=cols[i%6],lab=cut(b.label,24),w=lab.length*10+28,sg=Math.cos(a)>=0?1:-1;
+    el('line',{x1:cx,y1:cy,x2:bx,y2:by,stroke:c,'stroke-width':3});
+    (b.children||[]).slice(0,3).forEach((ch,j)=>{const y=by+(j-1)*26+Math.sin(a)*34,x=bx+sg*(w/2+10);el('line',{x1:bx,y1:by,x2:x,y2:y,stroke:c,'stroke-width':1.5});el('text',{x:x+sg*6,y:y+5,'text-anchor':sg>0?'start':'end','font-size':15,fill:'#16213a',stroke:'#fff','stroke-width':4,'paint-order':'stroke','font-family':'sans-serif'},cut(ch,30))});
+    el('rect',{x:bx-w/2,y:by-18,width:w,height:36,rx:18,fill:c});el('text',{x:bx,y:by+5,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'#fff','font-family':'sans-serif'},lab)});
+  const t=cut(d.title||'Topic',30),tw=t.length*11+36;el('rect',{x:cx-tw/2,y:cy-24,width:tw,height:48,rx:24,fill:'#16213a'});el('text',{x:cx,y:cy+6,'text-anchor':'middle','font-size':19,'font-weight':700,fill:'#fff','font-family':'sans-serif'},t);
+  const o=$('out');o.innerHTML='';o.append(svg)}
+function cards(d){let i=0,f=false;const o=$('out');
+  const draw=()=>{o.innerHTML='';const c=document.createElement('button');c.className='fc';c.textContent=f?d[i].a:d[i].q;c.dataset.side=f?'a':'q';c.onclick=()=>{f=!f;draw()};
+    const n=document.createElement('div');n.className='fcnav';const p=document.createElement('button');p.textContent='Back';p.onclick=()=>{i=(i+d.length-1)%d.length;f=false;draw()};
+    const x=document.createElement('button');x.className='pri';x.textContent='Next';x.onclick=()=>{i=(i+1)%d.length;f=false;draw()};
+    const k=document.createElement('span');k.className='hint';k.textContent=(i+1)+' of '+d.length+'. Tap the card to flip.';n.append(p,k,x);o.append(c,n)};draw()}
+function quiz(d){let i=0,sc=0;const o=$('out');
+  const draw=()=>{o.innerHTML='';delete o.dataset.done;
+    if(i>=d.length){const h=document.createElement('h2');h.textContent='Score: '+sc+' of '+d.length;const b=document.createElement('button');b.className='pri';b.textContent='Try again';b.onclick=()=>{i=0;sc=0;draw()};o.append(h,b);return}
+    const q=d[i],h=document.createElement('h3');h.textContent=(i+1)+'. '+q.q;o.append(h);const why=document.createElement('p');why.className='hint';
+    q.o.forEach((t,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{if(o.dataset.done)return;o.dataset.done='1';
+      o.querySelectorAll('.opt').forEach((x,j)=>{x.classList.toggle('ok',j===q.c);x.classList.toggle('no',j===k&&k!==q.c)});if(k===q.c)sc++;why.textContent=q.why||'';
+      const nx=document.createElement('button');nx.className='pri';nx.textContent=i+1<d.length?'Next question':'See score';nx.onclick=()=>{i++;draw()};o.append(why,nx)};o.append(b)})};draw()}
+
+function drawChat(live){const o=$('out');o.innerHTML='';const add=(c,h)=>{const d=document.createElement('div');d.className='msg '+c;d.innerHTML=h;o.append(d)};
+  chat.forEach(m=>add(m.role==='user'?'me':'',m.role==='user'?esc(m.content):md(m.content)));if(live)add('',md(live));if(!chat.length)o.innerHTML='<span class="hint">Ask anything about your text below.</span>'}
+$('send').onclick=async()=>{const v=$('q').value.trim();if(!v||busy)return;busy=true;$('q').value='';
+  try{const t=await source();chat.push({role:'user',content:v});drawChat('…');
+    const msgs=chat.map((m,i)=>i===0?{role:'user',content:'TEXT:\n'+t+'\n\nQuestion: '+m.content}:m);
+    const r=await gen(msgs,{onText:x=>drawChat(x)});chat.push({role:'assistant',content:r});drawChat()}
+  catch(e){chat.pop();status(e.message||'Try again.',true)}finally{busy=false;done()}};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
+
+let lastExam=null;
+function examUI(){$('askbox').hidden=true;const o=$('out');o.innerHTML='<div class="erow noprint"><select id="xs"><option value="c1">Style: classic</option><option value="c2">Style: modern</option><option value="c3">Style: compact</option></select><input type="text" id="xn" placeholder="Number of questions (default 10)"><button class="pri" id="xg">Generate exam</button></div><div id="xb"></div>';
+  $('xg').onclick=async()=>{if(busy)return;busy=true;$('xb').textContent='Building your exam…';
+    try{const t=await source(),n=parseInt($('xn').value)||10;
+      const d=JSON.parse(await gen([{role:'user',content:'Write an exam with '+n+' questions from the TEXT, mixing multiple choice (t "mc", 4 options), short answer (t "short") and one open question (t "open"). Return JSON: {"title":"","questions":[{"t":"mc","q":"","o":["","","",""],"p":2,"a":"correct answer"}]}\n\nTEXT:\n'+t}],{json:true}));
+      lastExam=d;hist('exam',JSON.stringify(d));showExam(d)}catch(e){$('xb').textContent=e&&e.message&&!(e instanceof SyntaxError)?e.message:'That didn’t work. Try again.'}finally{busy=false;done()}};
+  if(lastExam)showExam(lastExam)}
+function showExam(d){let b=$('xb');if(!b){$('out').innerHTML='<div id="xb"></div>';b=$('xb')}
+  const qs=(d.questions||[]).filter(q=>q&&q.q),pts=qs.reduce((s,q)=>s+(+q.p||1),0),L='_'.repeat(1);
+  let h='<h1>'+esc(d.title||'Exam')+'</h1><p>Name: ______________________ &nbsp; Date: ____________ &nbsp; Points: ____ / '+pts+'</p>';
+  qs.forEach((q,i)=>{h+='<div class="q"><b>'+(i+1)+'. '+esc(q.q)+'</b> ('+(+q.p||1)+' pts)';
+    if(q.t==='mc'&&q.o)h+=q.o.map((o,k)=>'<div>'+'ABCD'[k]+') '+esc(o)+'</div>').join('');
+    else h+=Array(q.t==='open'?6:2).fill('<div class="ln"></div>').join('');h+='</div>'});
+  h+='<div class="key"><h1>Answer key</h1>'+qs.map((q,i)=>'<p><b>'+(i+1)+'.</b> '+esc(q.a||'')+'</p>').join('')+'</div>';
+  b.innerHTML='<div class="noprint" style="margin:12px 0;display:flex;gap:10px;align-items:center"><button class="pri" id="xp">Save as PDF</button><span class="hint">Tap the exam to edit text. In the print sheet, choose Save to Files.</span></div><div class="exwrap"><div id="exam" class="'+($('xs')?$('xs').value:'c1')+'" contenteditable="true">'+h+'</div></div>';
+  $('xp').onclick=()=>window.print()}
+
+const HK='ss.off',KN={sum:'Summary',dia:'Diagram',hw:'Homework',cards:'Flashcards',quiz:'Quiz',exam:'Exam'};
+const H=()=>{try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}};
+const saveH=a=>{for(;;){try{localStorage.setItem(HK,JSON.stringify(a));return}catch(e){if(!a.length)return;a.pop()}}};
+function hist(kind,content){const a=H();a.unshift({id:Date.now(),kind,content,s:$('src').value.slice(0,40),d:new Date().toLocaleDateString()});saveH(a.slice(0,50))}
+function showHist(){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));$('askbox').hidden=true;const a=H(),o=$('out');o.innerHTML='';
+  if(!a.length)return status('Nothing saved yet. Results are saved here automatically.');
+  a.forEach(e=>{const r=document.createElement('div');r.className='hrow';r.style.gridTemplateColumns='1fr auto';const b=document.createElement('button');b.className='hopen';b.textContent=KN[e.kind]+', '+e.d+(e.s?': '+e.s:'');b.onclick=()=>{try{const c=['sum','hw'].includes(e.kind)?null:JSON.parse(e.content);if(!c)$('out').innerHTML=md(e.content);else if(e.kind==='exam')showExam(c);else render(e.kind,c)}catch(x){status('Could not open this item.',true)}};
+    const x=document.createElement('button');x.textContent='Delete';x.onclick=()=>{saveH(H().filter(z=>z.id!==e.id));showHist()};r.append(b,x);o.append(r)})}
+$('hbtn').onclick=showHist;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('askbox').hidden=mode!=='ask';go(mode)});
+</script></main></body></html>
